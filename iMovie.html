@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <meta name="referrer" content="no-referrer-when-downgrade">
+  <title>iMovie – stream free</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0a0f;
+      color: #eef2ff;
+      cursor: default;
+    }
+    button, .movie-card, .sidebar-item, .hero-item, .source-btn, .load-more-btn { cursor: pointer; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1e1e2a; }
+    ::-webkit-scrollbar-thumb { background: #e50914; border-radius: 10px; }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 32px;
+      background: rgba(10,10,15,0.95);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid #e5091433;
+    }
+    .logo-section { display: flex; flex-direction: column; }
+    .logo {
+      font-size: 26px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #e50914, #ff6b6b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .trademark { font-size: 9px; color: #8890b0; margin-top: 2px; letter-spacing: 1px; }
+    .search-bar {
+      display: flex;
+      background: #1e1e2a;
+      border-radius: 60px;
+      padding: 8px 18px;
+      gap: 10px;
+      width: 280px;
+    }
+    .search-bar input {
+      background: transparent;
+      border: none;
+      color: white;
+      width: 100%;
+      outline: none;
+    }
+    .app-container { display: flex; min-height: calc(100vh - 70px); }
+    .sidebar {
+      width: 240px;
+      background: rgba(12,12,18,0.7);
+      backdrop-filter: blur(8px);
+      padding: 24px 12px;
+      border-right: 1px solid #2a2a38;
+    }
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 18px;
+      margin: 6px 0;
+      border-radius: 14px;
+      transition: 0.2s;
+      font-weight: 500;
+    }
+    .sidebar-item:hover, .sidebar-item.active { background: #e50914; transform: scale(1.02); }
+    .main-content { flex: 1; padding: 24px 28px; overflow-y: auto; }
+    .movies-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 24px;
+      margin-top: 18px;
+    }
+    .movie-card {
+      background: #14141c;
+      border-radius: 18px;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.2s;
+      position: relative;
+    }
+    .movie-card:hover { transform: scale(1.05) translateY(-4px); box-shadow: 0 20px 35px rgba(0,0,0,0.5); }
+    .movie-card img {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+    }
+    .movie-info { padding: 10px; }
+    .movie-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .section-title {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 30px 0 12px 0;
+    }
+    .hero-carousel {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 20px;
+      padding-bottom: 20px;
+      margin-bottom: 10px;
+    }
+    .hero-item {
+      flex: 0 0 70%;
+      scroll-snap-align: start;
+      border-radius: 28px;
+      overflow: hidden;
+      height: 280px;
+      position: relative;
+      transition: transform 0.3s;
+    }
+    .hero-item:hover { transform: scale(1.02); }
+    .hero-item img { width: 100%; height: 100%; object-fit: cover; }
+    .hero-caption {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0,0,0,0.6);
+      padding: 6px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+    }
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.92);
+      backdrop-filter: blur(12px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.2s;
+    }
+    .modal.active { visibility: visible; opacity: 1; }
+    .modal-content {
+      width: 90%;
+      max-width: 1300px;
+      background: #0c0c14;
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: #0a0a0a;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .sources-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #111118;
+      padding: 12px;
+      border-top: 1px solid #2a2a38;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    .source-btn {
+      background: #2a2a36;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 40px;
+      color: white;
+      font-size: 12px;
+      transition: 0.2s;
+    }
+    .source-btn.active { background: #e50914; box-shadow: 0 0 8px rgba(229,9,20,0.5); }
+    .source-btn:hover { background: #e50914; transform: translateY(-2px); }
+    iframe { width: 100%; height: 550px; border: none; background: #000; }
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 30px;
+      background: #1e1e2e;
+      backdrop-filter: blur(12px);
+      padding: 10px 24px;
+      border-radius: 40px;
+      color: white;
+      border-left: 4px solid #e50914;
+      z-index: 11000;
+      font-weight: 500;
+      pointer-events: none;
+      animation: fadeUp 0.3s ease-out;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px);} to { opacity: 1; transform: translateY(0);} }
+    .filter-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    button, select {
+      background: #1f1f2e;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 40px;
+      color: white;
+      transition: all 0.2s;
+    }
+    button:hover, select:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    @media (max-width: 780px) {
+      .sidebar { display: none; }
+      .navbar { padding: 10px 16px; }
+      .main-content { padding: 16px; }
+      .sources-panel { max-height: 120px; }
+      iframe { height: 300px; }
+    }
+    .loader {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      border: 3px solid #2a2a36;
+      border-top-color: #e50914;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      pointer-events: none;
+      z-index: 10;
+    }
+    @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+    .iframe-wrapper { position: relative; background: #000; }
+    .load-more-btn {
+      background: #e50914;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 40px;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 30px auto;
+      display: block;
+      transition: 0.2s;
+    }
+    .load-more-btn:hover { transform: scale(1.05); background: #ff3030; }
+    .block-popup {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 20000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.2s;
+    }
+    .block-popup.show { visibility: visible; opacity: 1; }
+    .popup-card {
+      background: #1a1a2a;
+      border-radius: 28px;
+      padding: 32px 40px;
+      text-align: center;
+      max-width: 400px;
+      width: 85%;
+      border: 1px solid #e50914;
+      animation: popIn 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    }
+    @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup-card i { font-size: 56px; color: #e50914; margin-bottom: 20px; }
+    .popup-card h3 { font-size: 24px; margin-bottom: 12px; }
+    .popup-card p { color: #8890b0; margin-bottom: 24px; }
+    .popup-card button { background: #e50914; border: none; padding: 10px 28px; border-radius: 40px; color: white; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .popup-card button:hover { background: #ff3030; transform: scale(1.05); }
+    .skeleton { background: linear-gradient(90deg, #1f1f2e 25%, #2c2c3a 50%, #1f1f2e 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 16px; aspect-ratio: 2/3; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* Welcome overlay (shows every time) */
+    .welcome-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.94);
+      backdrop-filter: blur(14px);
+      z-index: 30000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.2s;
+    }
+    .welcome-overlay.show { visibility: visible; opacity: 1; }
+    .welcome-card {
+      background: #15151f;
+      border-radius: 32px;
+      padding: 36px 44px;
+      max-width: 520px;
+      width: 90%;
+      text-align: center;
+      border: 1px solid #e50914;
+      animation: popIn 0.3s ease-out;
+    }
+    .welcome-card h2 {
+      font-size: 28px;
+      margin-bottom: 20px;
+      color: #e50914;
+      font-weight: 700;
+    }
+    .welcome-card p {
+      line-height: 1.5;
+      margin-bottom: 16px;
+      color: #dddddd;
+    }
+    .welcome-card ul {
+      text-align: left;
+      margin: 24px 0;
+      padding-left: 24px;
+      color: #bbbbbb;
+      line-height: 1.7;
+    }
+    .welcome-card li {
+      margin: 12px 0;
+    }
+    .welcome-card button {
+      background: #e50914;
+      border: none;
+      padding: 12px 36px;
+      border-radius: 40px;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: 0.2s;
+    }
+    .welcome-card button:hover { background: #ff3030; transform: scale(1.02); }
+    .small-note {
+      font-size: 12px;
+      color: #888;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Welcome Popup (shows every time) -->
+<div id="welcomePopup" class="welcome-overlay show">
+  <div class="welcome-card">
+    <h2>iMovie</h2>
+    <p>hey there. this is iMovie – a completely free movie streaming website that runs right in your browser. no servers, no accounts, no tracking.</p>
+    <ul>
+      <li>no subscription, no hidden costs</li>
+      <li>no ads – we block them for you</li>
+      <li>everything stays in your browser (local storage only)</li>
+      <li>we don't store any personal data</li>
+      <li>13 video sources, manual switcher, ad blocker built in</li>
+    </ul>
+    <p>quick note: some third-party sources might try to show popups. just close them – our ad blocker catches most, but if something slips through, hit the X.</p>
+    <button id="welcomeConfirmBtn">continue to iMovie</button>
+    <div class="small-note">clicking continue means you're good with watching stuff here</div>
+  </div>
+</div>
+
+<div id="app"></div>
+<script>
+  (function() {
+    const TMDB_KEY = "bc129679a9faf84b7030558e16fb60a1";
+    const IMG_BASE = "https://image.tmdb.org/t/p/w500";
+    const BACKDROP_BASE = "https://image.tmdb.org/t/p/original";
+
+    // 13 video sources
+    const SOURCES = [
+      { name: "VidLink", url: (id) => `https://vidlink.pro/movie/${id}?primaryColor=e50914&autoplay=true` },
+      { name: "VidSrc.cc", url: (id) => `https://vidsrc.cc/v2/embed/movie/${id}` },
+      { name: "Embed.su", url: (id) => `https://embed.su/embed/tmdb/${id}` },
+      { name: "VidSrc.me", url: (id) => `https://vidsrc.me/embed/movie?tmdb=${id}` },
+      { name: "2Embed.cc", url: (id) => `https://www.2embed.cc/embed/${id}` },
+      { name: "SmashyStream", url: (id) => `https://player.smashy.stream/movie/${id}` },
+      { name: "MovieAPI", url: (id) => `https://moviesapi.club/movie/${id}` },
+      { name: "NontonGo", url: (id) => `https://www.nontongo.win/embed/movie/${id}` },
+      { name: "VidSrc.xyz", url: (id) => `https://vidsrc.xyz/embed/movie/${id}` },
+      { name: "VidSrc.net", url: (id) => `https://vidsrc.net/embed/movie/${id}` },
+      { name: "AutoEmbed", url: (id) => `https://autoembed.co/movie/tmdb/${id}` },
+      { name: "MultiEmbed", url: (id) => `https://multiembed.mov/directstream.php?video_id=${id}&tmdb=1` },
+      { name: "VidSrc.su", url: (id) => `https://vidsrc.su/embed/movie/${id}` }
+    ];
+
+    let currentMovie = null;
+    let activeModal = false;
+    let allMoviesList = [];
+    let currentFilter = { page: 1, genre: "", year: "" };
+    let isLoading = false;
+    let hasMore = true;
+    let adBlockerEnabled = true;
+    let views = JSON.parse(localStorage.getItem('imovie_views') || '{}');
+
+    // ----- External link blocker -----
+    function showBlockPopup() {
+      let popup = document.getElementById('blockPopup');
+      if (!popup) {
+        popup = document.createElement('div');
+        popup.id = 'blockPopup';
+        popup.className = 'block-popup';
+        popup.innerHTML = `
+          <div class="popup-card">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>uh oh don't want that to happen >:(</h3>
+            <p>external links are not allowed. stay inside iMovie.</p>
+            <button id="closeBlockPopup">got it</button>
+          </div>
+        `;
+        document.body.appendChild(popup);
+        document.getElementById('closeBlockPopup').onclick = () => popup.classList.remove('show');
+        popup.onclick = (e) => { if (e.target === popup) popup.classList.remove('show'); };
+      }
+      popup.classList.add('show');
+    }
+
+    const originalOpen = window.open;
+    window.open = function() { showBlockPopup(); return null; };
+    document.addEventListener('click', (e) => {
+      let target = e.target.closest('a');
+      if (target && target.href && !target.href.startsWith('javascript:')) {
+        e.preventDefault();
+        showBlockPopup();
+      }
+    }, true);
+    document.addEventListener('submit', (e) => { e.preventDefault(); showBlockPopup(); });
+
+    // ----- Ad blocker -----
+    function updateAdBlocker() {
+      if (adBlockerEnabled) {
+        window.open = function(url) {
+          if (url && /(doubleclick|googlead|adservice|cpmstar|popunder|clickad)/i.test(url)) {
+            showToast("ad blocked");
+            return null;
+          }
+          showBlockPopup();
+          return null;
+        };
+      } else {
+        window.open = originalOpen;
+      }
+    }
+    updateAdBlocker();
+
+    new MutationObserver((mutations) => {
+      if (!adBlockerEnabled) return;
+      for (let m of mutations) {
+        for (let node of m.addedNodes) {
+          if (node.nodeName === 'IFRAME') {
+            let src = node.src || '';
+            if (/(doubleclick|googlead|amazon-adsystem)/i.test(src)) {
+              node.remove();
+              showToast("ad iframe removed");
+            }
+          }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+
+    function showToast(msg) {
+      let t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    }
+
+    // ----- TMDB fetch with cache -----
+    async function fetchTMDB(endpoint, params = {}) {
+      const cacheKey = `tmdb_${endpoint}_${JSON.stringify(params)}`;
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const data = JSON.parse(cached);
+        if (Date.now() - data.timestamp < 3600000) return data.data;
+      }
+      const url = `https://api.themoviedb.org/3${endpoint}?api_key=${TMDB_KEY}&language=en-US&${new URLSearchParams(params)}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        localStorage.setItem(cacheKey, JSON.stringify({ data, timestamp: Date.now() }));
+        return data;
+      } catch(e) {
+        console.warn("tmdb fetch error", e);
+        return null;
+      }
+    }
+
+    // ----- Most Watched (local views) -----
+    function incrementViews(movieId) {
+      views[movieId] = (views[movieId] || 0) + 1;
+      localStorage.setItem('imovie_views', JSON.stringify(views));
+      loadMostWatched();
+    }
+
+    async function loadMostWatched() {
+      const sorted = Object.entries(views).sort((a,b) => b[1] - a[1]).slice(0, 10);
+      const container = document.getElementById('mostWatchedGrid');
+      if (!container) return;
+      container.innerHTML = '';
+      if (sorted.length === 0) {
+        const fallbackIds = [550, 238, 278, 13, 155, 122, 1891, 272, 240, 680];
+        for (let id of fallbackIds) {
+          let movie = allMoviesList.find(m => m.id == id);
+          if (!movie) {
+            const m = await fetchTMDB(`/movie/${id}`);
+            if (m && m.id) movie = m;
+          }
+          if (movie) container.appendChild(makeCard(movie, 0));
+        }
+        return;
+      }
+      for (let [id, count] of sorted) {
+        let movie = allMoviesList.find(m => m.id == id);
+        if (!movie) {
+          const m = await fetchTMDB(`/movie/${id}`);
+          if (m && m.id) movie = m;
+        }
+        if (movie) container.appendChild(makeCard(movie, count));
+      }
+    }
+
+    // ----- Player -----
+    let loadTimeout;
+    function showLoader(show) {
+      let loader = document.getElementById('iframeLoader');
+      if (show) {
+        if (!loader) {
+          const wrapper = document.querySelector('.iframe-wrapper');
+          loader = document.createElement('div');
+          loader.id = 'iframeLoader';
+          loader.className = 'loader';
+          wrapper.appendChild(loader);
+        }
+        loader.style.display = 'block';
+      } else if (loader) loader.style.display = 'none';
+    }
+
+    function loadPlayerSource(source, movieId) {
+      const iframe = document.getElementById('playerFrame');
+      iframe.removeAttribute('sandbox');
+      iframe.setAttribute('allowfullscreen', 'true');
+      showLoader(true);
+      iframe.src = source.url(movieId);
+      document.getElementById('sourceIndicator').innerHTML = `<i class="fas fa-play"></i> ${source.name}`;
+      document.querySelectorAll('.source-btn').forEach(btn => {
+        if (btn.textContent === source.name) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+      localStorage.setItem(`lastSource_${movieId}`, source.name);
+      clearTimeout(loadTimeout);
+      loadTimeout = setTimeout(() => showLoader(false), 8000);
+    }
+
+    function buildSourcePanel(movieId) {
+      const panel = document.getElementById('sourcePanel');
+      panel.innerHTML = '';
+      const last = localStorage.getItem(`lastSource_${movieId}`);
+      SOURCES.forEach(src => {
+        let btn = document.createElement('button');
+        btn.textContent = src.name;
+        btn.className = 'source-btn';
+        if (last === src.name) btn.classList.add('active');
+        btn.onclick = () => loadPlayerSource(src, movieId);
+        panel.appendChild(btn);
+      });
+    }
+
+    function openPlayer(movie) {
+      currentMovie = movie;
+      activeModal = true;
+      incrementViews(movie.id);
+      const modal = document.getElementById('playerModal');
+      modal.classList.add('active');
+      buildSourcePanel(movie.id);
+      const last = localStorage.getItem(`lastSource_${movie.id}`);
+      let src = SOURCES[0];
+      if (last) { let found = SOURCES.find(s => s.name === last); if (found) src = found; }
+      loadPlayerSource(src, movie.id);
+    }
+
+    function closePlayer() {
+      activeModal = false;
+      document.getElementById('playerModal').classList.remove('active');
+      document.getElementById('playerFrame').src = '';
+      showLoader(false);
+      clearTimeout(loadTimeout);
+    }
+
+    function toggleFullscreen() {
+      let frame = document.getElementById('playerFrame');
+      if (!document.fullscreenElement) frame?.requestFullscreen();
+      else document.exitFullscreen();
+    }
+
+    // ----- Card rendering -----
+    function makeCard(movie, viewsCount = 0) {
+      let card = document.createElement('div');
+      card.className = 'movie-card';
+      let poster = movie.poster_path ? IMG_BASE+movie.poster_path : 'https://placehold.co/300x450/1a1a2a/8890b0?text=No+Image';
+      let title = movie.title || movie.name || 'Unknown';
+      let rating = movie.vote_average && movie.vote_average > 0 ? movie.vote_average.toFixed(1) : 'N/A';
+      card.innerHTML = `<img src="${poster}" loading="lazy" alt="${title}"><div class="movie-info"><div class="movie-title">${title}</div><div>${rating} / 10</div>${viewsCount ? `<div style="font-size:11px;color:#aaa;">${viewsCount} views</div>` : ''}</div>`;
+      card.onclick = () => openPlayer(movie);
+      return card;
+    }
+
+    function renderMoviesGrid(containerId, movies, replace = true) {
+      const grid = document.getElementById(containerId);
+      if (!grid) return;
+      if (replace) grid.innerHTML = '';
+      movies.forEach(m => {
+        if (!m.poster_path && !m.backdrop_path) return;
+        grid.appendChild(makeCard(m, 0));
+        if (!allMoviesList.find(x => x.id === m.id)) allMoviesList.push(m);
+      });
+    }
+
+    // ----- Data loaders -----
+    async function loadHero() {
+      let data = await fetchTMDB('/movie/popular', { page: 1 });
+      let movies = data?.results || [];
+      let heroDiv = document.getElementById('heroCarousel');
+      heroDiv.innerHTML = '';
+      movies.slice(0, 6).forEach(m => {
+        let slide = document.createElement('div');
+        slide.className = 'hero-item';
+        let backdrop = m.backdrop_path ? BACKDROP_BASE+m.backdrop_path : 'https://placehold.co/1200x600/1a1a2a/8890b0?text=No+Image';
+        slide.innerHTML = `<img src="${backdrop}" loading="eager"><div class="hero-caption">${m.title}</div>`;
+        slide.onclick = () => openPlayer(m);
+        heroDiv.appendChild(slide);
+      });
+    }
+
+    async function loadTrending() {
+      let data = await fetchTMDB('/trending/movie/week');
+      let movies = data?.results || [];
+      renderMoviesGrid('trendingGrid', movies.slice(0, 12));
+    }
+
+    async function loadNowPlaying() {
+      let data = await fetchTMDB('/movie/now_playing', { page: 1 });
+      let movies = data?.results || [];
+      renderMoviesGrid('nowPlayingGrid', movies.slice(0, 12));
+    }
+
+    async function loadPopularTV() {
+      let data = await fetchTMDB('/tv/popular', { page: 1 });
+      let shows = data?.results || [];
+      const container = document.getElementById('tvGrid');
+      if (!container) return;
+      container.innerHTML = '';
+      shows.slice(0, 12).forEach(show => {
+        let card = document.createElement('div');
+        card.className = 'movie-card';
+        let poster = show.poster_path ? IMG_BASE+show.poster_path : 'https://placehold.co/300x450/1a1a2a/8890b0?text=No+Image';
+        let rating = show.vote_average && show.vote_average > 0 ? show.vote_average.toFixed(1) : 'N/A';
+        card.innerHTML = `<img src="${poster}" loading="lazy"><div class="movie-info"><div class="movie-title">${show.name}</div><div>${rating} / 10</div></div>`;
+        card.onclick = () => openPlayer(show);
+        container.appendChild(card);
+      });
+    }
+
+    async function loadNewMovies() {
+      let allNew = [];
+      for (let page = 1; page <= 3; page++) {
+        let data = await fetchTMDB('/movie/upcoming', { page });
+        if (data?.results) allNew.push(...data.results);
+        else break;
+      }
+      const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      let filtered = allNew.filter(m => m.release_date && new Date(m.release_date) >= thirtyDaysAgo);
+      filtered.sort((a,b) => new Date(b.release_date) - new Date(a.release_date));
+      if (filtered.length === 0) {
+        let nowData = await fetchTMDB('/movie/now_playing', { page: 1 });
+        filtered = nowData?.results || [];
+      }
+      renderMoviesGrid('newMoviesGrid', filtered.slice(0, 30));
+      renderMoviesGrid('newB', filtered.slice(0, 30));
+    }
+
+    async function loadTop250() {
+      let allItems = [];
+      for (let page = 1; page <= 10; page++) {
+        let data = await fetchTMDB('/movie/top_rated', { page });
+        if (data?.results) allItems.push(...data.results);
+        else break;
+      }
+      for (let page = 1; page <= 5; page++) {
+        let data = await fetchTMDB('/tv/top_rated', { page });
+        if (data?.results) allItems.push(...data.results);
+        else break;
+      }
+      const unique = new Map();
+      allItems.forEach(item => { if (!unique.has(item.id)) unique.set(item.id, item); });
+      let combined = Array.from(unique.values());
+      combined.sort((a,b) => (b.vote_average || 0) - (a.vote_average || 0));
+      const top250 = combined.slice(0, 250);
+      renderMoviesGrid('top250Grid', top250);
+    }
+
+    async function loadAllMovies(reset = true) {
+      if (reset) {
+        allMoviesList = [];
+        currentFilter.page = 1;
+        hasMore = true;
+        const grid = document.getElementById('allMoviesGrid');
+        grid.innerHTML = '';
+        for(let i = 0; i < 20; i++) {
+          let s = document.createElement('div');
+          s.className = 'skeleton';
+          grid.appendChild(s);
+        }
+        const loadBtn = document.getElementById('loadMoreBtn');
+        if (loadBtn) {
+          loadBtn.disabled = false;
+          loadBtn.style.display = 'block';
+        }
+      }
+      if (isLoading || !hasMore) return;
+      isLoading = true;
+      const loadBtn = document.getElementById('loadMoreBtn');
+      if (loadBtn) loadBtn.disabled = true;
+
+      let params = { page: currentFilter.page, sort_by: 'popularity.desc' };
+      if (currentFilter.genre) params.with_genres = currentFilter.genre;
+      if (currentFilter.year) params.primary_release_year = currentFilter.year;
+      let data = await fetchTMDB('/discover/movie', params);
+      let newMovies = data?.results || [];
+      if (newMovies.length === 0) hasMore = false;
+      
+      const grid = document.getElementById('allMoviesGrid');
+      if (reset) {
+        grid.innerHTML = '';
+      }
+      newMovies.forEach(m => {
+        if (!m.poster_path) return;
+        grid.appendChild(makeCard(m, 0));
+        if (!allMoviesList.find(x => x.id === m.id)) allMoviesList.push(m);
+      });
+      isLoading = false;
+      currentFilter.page++;
+      if (loadBtn) loadBtn.disabled = false;
+      if (!hasMore && loadBtn) loadBtn.style.display = 'none';
+    }
+
+    // ----- Filters & search -----
+    async function setupFilters() {
+      let genreData = await fetchTMDB('/genre/movie/list');
+      let genres = genreData?.genres || [];
+      let genreSelect = document.getElementById('genreFilter');
+      genreSelect.innerHTML = '<option value="">All Genres</option>';
+      genres.forEach(g => {
+        let opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = g.name;
+        genreSelect.appendChild(opt);
+      });
+      genreSelect.onchange = (e) => { currentFilter.genre = e.target.value; currentFilter.page = 1; loadAllMovies(true); };
+      const yearSelect = document.getElementById('yearFilter');
+      yearSelect.innerHTML = '<option value="">All Years</option>';
+      for (let y = 2025; y >= 1970; y--) {
+        let opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        yearSelect.appendChild(opt);
+      }
+      yearSelect.onchange = (e) => { currentFilter.year = e.target.value; currentFilter.page = 1; loadAllMovies(true); };
+    }
+
+    function setupSearch() {
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', (e) => {
+        let term = e.target.value.toLowerCase();
+        if (term.length < 2) { loadAllMovies(true); return; }
+        let filtered = allMoviesList.filter(m => (m.title || m.name || '').toLowerCase().includes(term));
+        const grid = document.getElementById('allMoviesGrid');
+        grid.innerHTML = '';
+        filtered.forEach(m => grid.appendChild(makeCard(m, 0)));
+      });
+    }
+
+    // ----- Navigation -----
+    function initNavigation() {
+      const sections = ['homeSection', 'newSection', 'top250Section', 'allSection'];
+      function showSection(id) {
+        sections.forEach(sec => document.getElementById(sec).style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+      }
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', () => {
+          let section = item.dataset.section;
+          if (section === 'home') showSection('homeSection');
+          if (section === 'new') showSection('newSection');
+          if (section === 'top250') showSection('top250Section');
+          if (section === 'all') showSection('allSection');
+          document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+        });
+      });
+    }
+
+    // ----- Keyboard & right-click -----
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) || (e.ctrlKey && e.key === 'u')) {
+        e.preventDefault();
+        showToast("source access restricted");
+      }
+      if (activeModal && e.key === 'Escape') closePlayer();
+      if (activeModal && e.key === 'f') toggleFullscreen();
+    });
+
+    // Custom right‑click menu with EAG credit
+    document.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      let old = document.querySelector('.custom-menu');
+      if (old) old.remove();
+      let menu = document.createElement('div');
+      menu.className = 'custom-menu';
+      menu.style.position = 'fixed';
+      menu.style.left = e.pageX + 'px';
+      menu.style.top = e.pageY + 'px';
+      menu.style.zIndex = '10000';
+      menu.style.background = '#16161fe6';
+      menu.style.backdropFilter = 'blur(20px)';
+      menu.style.borderRadius = '12px';
+      menu.style.padding = '8px 0';
+      menu.style.minWidth = '180px';
+      const items = [
+        { label: 'Back', action: () => history.back() },
+        { label: 'Reload', action: () => location.reload() },
+        { label: 'iMovie is a free movie streaming platform made by EAG', action: () => showToast('iMovie – free movie streaming platform made by EAG') }
+      ];
+      items.forEach(item => {
+        let opt = document.createElement('div');
+        opt.textContent = item.label;
+        opt.style.padding = '8px 20px';
+        opt.style.cursor = 'pointer';
+        opt.onmouseover = () => opt.style.background = '#e50914';
+        opt.onmouseout = () => opt.style.background = 'transparent';
+        opt.onclick = () => {
+          item.action();
+          menu.remove();
+        };
+        menu.appendChild(opt);
+      });
+      document.body.appendChild(menu);
+      const close = (e2) => { if (!menu.contains(e2.target)) menu.remove(); document.removeEventListener('click', close); };
+      setTimeout(() => document.addEventListener('click', close), 0);
+    });
+
+    // ----- Welcome popup (every time) -----
+    function initWelcome() {
+      const popup = document.getElementById('welcomePopup');
+      popup.classList.add('show');
+      document.getElementById('welcomeConfirmBtn').onclick = () => {
+        popup.classList.remove('show');
+      };
+    }
+
+    // ----- Initial load -----
+    window.onload = async () => {
+      initWelcome();
+      const skeletonIds = ['trendingGrid', 'nowPlayingGrid', 'newMoviesGrid', 'tvGrid', 'top250Grid', 'mostWatchedGrid'];
+      skeletonIds.forEach(id => {
+        let grid = document.getElementById(id);
+        if (grid) {
+          grid.innerHTML = '';
+          for (let i = 0; i < 12; i++) {
+            let s = document.createElement('div');
+            s.className = 'skeleton';
+            grid.appendChild(s);
+          }
+        }
+      });
+      await Promise.all([
+        loadHero(),
+        loadTrending(),
+        loadNowPlaying(),
+        loadNewMovies(),
+        loadPopularTV(),
+        loadTop250(),
+        loadMostWatched()
+      ]);
+      await loadAllMovies(true);
+      setupFilters();
+      setupSearch();
+      initNavigation();
+      document.getElementById('closeModalBtn').onclick = closePlayer;
+      document.getElementById('homeSection').style.display = 'block';
+      document.getElementById('loadMoreBtn').onclick = () => loadAllMovies(false);
+      showToast("iMovie ready – external links blocked");
+    };
+
+    const iframe = document.getElementById('playerFrame');
+    if (iframe) {
+      iframe.onload = () => showLoader(false);
+      iframe.onerror = () => { showLoader(false); showToast("failed to load source. try another."); };
+    }
+  })();
+</script>
+
+<!-- HTML Structure -->
+<div class="navbar">
+  <div class="logo-section">
+    <div class="logo"><i class="fas fa-play-circle"></i> iMovie</div>
+    <div class="trademark">peakest movies ever</div>
+  </div>
+  <div class="search-bar"><i class="fas fa-search"></i><input id="searchInput" placeholder="search movies..."></div>
+  <div class="nav-icons"></div>
+</div>
+<div class="app-container">
+  <div class="sidebar">
+    <div class="sidebar-item active" data-section="home"><i class="fas fa-home"></i> home</div>
+    <div class="sidebar-item" data-section="new"><i class="fas fa-fire"></i> new movies</div>
+    <div class="sidebar-item" data-section="top250"><i class="fas fa-trophy"></i> top 250</div>
+    <div class="sidebar-item" data-section="all"><i class="fas fa-th-large"></i> all movies</div>
+  </div>
+  <div class="main-content">
+    <div id="homeSection" class="section-page" style="display:block;">
+      <div class="hero-carousel" id="heroCarousel"></div>
+      <div class="section-title">trending now</div><div class="movies-grid" id="trendingGrid"></div>
+      <div class="section-title">now playing</div><div class="movies-grid" id="nowPlayingGrid"></div>
+      <div class="section-title">top 10 most watched today</div><div class="movies-grid" id="mostWatchedGrid"></div>
+      <div class="section-title">popular tv shows</div><div class="movies-grid" id="tvGrid"></div>
+    </div>
+    <div id="newSection" class="section-page" style="display:none;"><div class="section-title">latest releases (last 30 days)</div><div class="movies-grid" id="newB"></div></div>
+    <div id="top250Section" class="section-page" style="display:none;"><div class="section-title">top 250 (movies + tv shows)</div><div class="movies-grid" id="top250Grid"></div></div>
+    <div id="allSection" class="section-page" style="display:none;">
+      <div class="section-title">all movies</div>
+      <div class="filter-bar"><select id="genreFilter"></select><select id="yearFilter"></select></div>
+      <div class="movies-grid" id="allMoviesGrid"></div>
+      <button id="loadMoreBtn" class="load-more-btn">load more</button>
+    </div>
+  </div>
+</div>
+
+<div id="playerModal" class="modal">
+  <div class="modal-content">
+    <div class="player-header">
+      <span id="sourceIndicator"><i class="fas fa-play"></i> iMovie player</span>
+      <div><button id="closeModalBtn" style="background:none;font-size:24px;">✕</button></div>
+    </div>
+    <div class="iframe-wrapper">
+      <iframe id="playerFrame" allowfullscreen></iframe>
+    </div>
+    <div id="sourcePanel" class="sources-panel"></div>
+  </div>
+</div>
+
+<script>
+  setTimeout(() => {
+    const srcGrid = document.getElementById('newMoviesGrid');
+    const dstGrid = document.getElementById('newB');
+    if (srcGrid && dstGrid && srcGrid.innerHTML) dstGrid.innerHTML = srcGrid.innerHTML;
+  }, 2000);
+</script>
+</body>
+</html>
